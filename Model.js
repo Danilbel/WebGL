@@ -4,7 +4,7 @@
 // t: an array of uv tex coords
 function Vertex(p) {
     this.p = p;
-    this.normal = [];
+    this.normal = [0, 0, 0];
     // this.triangles = [];
 }
 
