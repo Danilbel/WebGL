@@ -6,12 +6,13 @@ let shProgram;                  // A shader program
 let spaceball;                  // A SimpleRotator object that lets the user rotate the view by mouse.
 
 // Parameters for Kiss surface
+const zStart = document.getElementById('zStart');
 const zStep = document.getElementById('zStep');
 const angleStep = document.getElementById('angleStep');
 
 let countHorizontalLines, countVerticalLines;
 
-[zStep, angleStep].forEach((el) =>
+[zStart, zStep, angleStep].forEach((el) =>
     el.addEventListener('change', () => {
         redrawSurface();
     })
@@ -25,6 +26,7 @@ function redrawSurface() {
 
 //Reset parameters to default
 function resetParameters() {
+    zStart.value = -1;
     zStep.value = 0.05;
     angleStep.value = 10;
     redrawSurface();
@@ -151,10 +153,11 @@ function CreateSurfaceData() {
     countHorizontalLines = 0;
     countVerticalLines = 0;
 
+    let zStartValue = parseFloat(zStart.value);
     let angleStepRad = deg2rad(parseFloat(angleStep.value));
     let zStepValue = parseFloat(zStep.value);
 
-    for (let z = 0; z <= 1; z = +(z + zStepValue).toFixed(4)) {
+    for (let z = zStartValue; z <= 1; z = +(z + zStepValue).toFixed(4)) {
         for (let u = 0; u <= 2 * Math.PI + 0.001; u += angleStepRad) {
             let x = X(z, u);
             let y = Y(z, u);
@@ -164,7 +167,7 @@ function CreateSurfaceData() {
     }
 
     for (let u = 0; u <= 2 * Math.PI + 0.001; u += angleStepRad) {
-        for (let z = 0; z <= 1; z = +(z + zStepValue).toFixed(4)) {
+        for (let z = zStartValue; z <= 1; z = +(z + zStepValue).toFixed(4)) {
 
             let x = X(z, u);
             let y = Y(z, u);
