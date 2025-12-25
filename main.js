@@ -13,12 +13,23 @@ function ShaderProgram(name, program) {
     this.name = name;
     this.prog = program;
 
-    // Location of the attribute variable in the shader program.
     this.iAttribVertex = -1;
-    // Location of the uniform specifying a color for the primitive.
-    this.iColor = -1;
-    // Location of the uniform matrix representing the combined transformation.
+    this.iAttribTexCoords = -1;
+    this.iAttribNormal = -1;
+    this.iAttribTangent = -1;
+
     this.iModelViewProjectionMatrix = -1;
+    this.iModelViewMatrix = -1;
+    this.iNormalMatrix = -1;
+
+    this.iTMU0 = -1;
+    this.iTMU1 = -1;
+    this.iTMU2 = -1;
+
+    this.iLightPosition = -1;
+    this.iAmbientLightColor = -1;
+    this.iDiffuseLightColor = -1;
+    this.iSpecularLightColor = -1;
 
     this.Use = function () {
         gl.useProgram(this.prog);
@@ -28,7 +39,7 @@ function ShaderProgram(name, program) {
 function redraw() {
     let data = {};
     CreateSurfaceData(data);
-    surface.BufferData(data.verticesF32, data.normalsF32, data.indicesU16);
+    surface.BufferData(data.verticesF32, data.indicesU16, data.texcoordsF32, data.normalsF32, data.tangentsF32);
     draw();
 }
 
@@ -47,35 +58,38 @@ function draw() {
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    /* Set the values of the projection transformation */
-    let projection = m4.perspective(Math.PI / 4, 1, 1, 20);
-
-    /* Get the view matrix from the SimpleRotator object.*/
+    let projection = m4.perspective(Math.PI / 4, 1, 0.1, 100);
     let modelView = spaceball.getViewMatrix();
 
-    let translateToPointZero = m4.translation(0, 0, -3);
-    let matAccum1 = m4.multiply(translateToPointZero, modelView);
+    let rotateToPointZero = m4.axisRotation([0.707, 0.707, 0], 0.7);
+    let translateToPointZero = m4.translation(0, 0, -4); // Трохи відсунемо камеру
 
+    let matAccum0 = m4.multiply(rotateToPointZero, modelView);
+    let matAccum1 = m4.multiply(translateToPointZero, matAccum0);
+
+    let modelViewProjection = m4.multiply(projection, matAccum1);
+
+    // Normal Matrix
     let normalMatrix = m4.inverse(matAccum1);
-    m4.transpose(normalMatrix, normalMatrix);
+    normalMatrix = m4.transpose(normalMatrix);
 
-    // Position the light source
-    const lightWorldPos = [5.0, 3.0, 5.0];
-
-    let lightEyePos = m4.transformPoint(modelView, lightWorldPos);
+    let lightViewPos = [5, 5, 5];
 
     shProgram.Use();
 
     // Uuniform variables for the shaders
-    gl.uniformMatrix4fv(shProgram.iProjectionMatrix, false, projection);
     gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, matAccum1);
+    gl.uniformMatrix4fv(shProgram.iModelViewProjectionMatrix, false, modelViewProjection);
     gl.uniformMatrix4fv(shProgram.iNormalMatrix, false, normalMatrix);
-    gl.uniform3fv(shProgram.iLightPosition, lightEyePos);
-    gl.uniform3f(shProgram.iObjectColor, 0.9, 0.2, 0.5);
+
+    gl.uniform3fv(shProgram.iLightPosition, lightViewPos);
     gl.uniform3f(shProgram.iAmbientLightColor, 0.2, 0.2, 0.2);
-    gl.uniform3f(shProgram.iDiffuseLightColor, 0.8, 0.8, 0.8);
+    gl.uniform3f(shProgram.iDiffuseLightColor, 0.9, 0.9, 0.9);
     gl.uniform3f(shProgram.iSpecularLightColor, 1.0, 1.0, 1.0);
-    gl.uniform1f(shProgram.iShininess, 32.0);
+
+    gl.uniform1i(shProgram.iTMU0, 0);
+    gl.uniform1i(shProgram.iTMU1, 1);
+    gl.uniform1i(shProgram.iTMU2, 2);
 
     surface.Draw();
 }
@@ -84,23 +98,33 @@ function draw() {
 function initGL() {
     let prog = createProgram(gl, vertexShaderSource, fragmentShaderSource);
 
-    shProgram = new ShaderProgram('GouraudShader', prog);
+    shProgram = new ShaderProgram('Texturing', prog);
     shProgram.Use();
 
     // Location of the attribute
     shProgram.iAttribVertex = gl.getAttribLocation(prog, 'a_VertexPosition');
+    shProgram.iAttribTexCoords = gl.getAttribLocation(prog, 'a_TexCoord');
     shProgram.iAttribNormal = gl.getAttribLocation(prog, 'a_VertexNormal');
-    shProgram.iProjectionMatrix = gl.getUniformLocation(prog, 'u_ProjectionMatrix');
-    shProgram.iModelViewMatrix = gl.getUniformLocation(prog, 'u_ModelViewMatrix');
-    shProgram.iNormalMatrix = gl.getUniformLocation(prog, 'u_NormalMatrix');
+    shProgram.iAttribTangent = gl.getAttribLocation(prog, 'a_VertexTangent');
+
+    shProgram.iModelViewProjectionMatrix = gl.getUniformLocation(prog, 'ModelViewProjectionMatrix');
+    shProgram.iModelViewMatrix = gl.getUniformLocation(prog, 'ModelViewMatrix');
+    shProgram.iNormalMatrix = gl.getUniformLocation(prog, 'NormalMatrix');
+
     shProgram.iLightPosition = gl.getUniformLocation(prog, 'u_LightPosition');
-    shProgram.iObjectColor = gl.getUniformLocation(prog, 'u_ObjectColor');
     shProgram.iAmbientLightColor = gl.getUniformLocation(prog, 'u_AmbientLightColor');
     shProgram.iDiffuseLightColor = gl.getUniformLocation(prog, 'u_DiffuseLightColor');
     shProgram.iSpecularLightColor = gl.getUniformLocation(prog, 'u_SpecularLightColor');
-    shProgram.iShininess = gl.getUniformLocation(prog, 'u_Shininess');
+
+    shProgram.iTMU0 = gl.getUniformLocation(prog, 'iTMU0');
+    shProgram.iTMU1 = gl.getUniformLocation(prog, 'iTMU1');
+    shProgram.iTMU2 = gl.getUniformLocation(prog, 'iTMU2');
 
     surface = new Model('Surface');
+
+    surface.idTextureDiffuse = LoadTexture('./textures/diffuse.png');
+    surface.idTextureSpecular = LoadTexture('./textures/specular.png');
+    surface.idTextureNormal = LoadTexture('./textures/normal.png');
 
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0.2, 0.2, 0.2, 1);

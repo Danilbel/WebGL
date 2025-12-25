@@ -2,7 +2,7 @@
 
 // p: an array of xyz vertex coords
 // t: an array of uv tex coords
-function Vertex(p) {
+function Vertex(p, t) {
     this.p = p; // position [x,y,z]
     this.t = t; // texture coords [u,v]
     this.normal = [0, 0, 0];
@@ -31,7 +31,7 @@ function Model(name) {
     this.idTextureSpecular = -1;
     this.idTextureNormal = -1;
 
-    this.BufferData = function (vertices, normals, indices) {
+    this.BufferData = function (vertices, indices, texCoords, normals, tangents) {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
 
