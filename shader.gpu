@@ -1,24 +1,65 @@
-
-
 // Vertex shader
 const vertexShaderSource = `
-attribute vec3 vertex;
-uniform mat4 ModelViewProjectionMatrix;
+    attribute vec3 a_VertexPosition;
+    attribute vec3 a_VertexNormal;
 
-void main() {
-    gl_Position = ModelViewProjectionMatrix * vec4(vertex,1.0);
-}`;
+    // Matrix
+    uniform mat4 u_ProjectionMatrix;
+    uniform mat4 u_ModelViewMatrix;
+    uniform mat4 u_NormalMatrix;
 
+    // Var for lighting calculations
+    uniform vec3 u_LightPosition;
+    uniform vec3 u_ObjectColor;
+    uniform vec3 u_AmbientLightColor;
+    uniform vec3 u_DiffuseLightColor;
+    uniform vec3 u_SpecularLightColor;
+    uniform float u_Shininess;
+
+    // Color to pass to fragment shader
+    varying vec3 v_Color;
+
+    void main() {
+        // Calculate vertex position in clip space
+        gl_Position = u_ProjectionMatrix * u_ModelViewMatrix * vec4(a_VertexPosition, 1.0);
+
+        // Transform vertex position and normal to world space
+        vec3 v_VertexWorldPosition = (u_ModelViewMatrix * vec4(a_VertexPosition, 1.0)).xyz;
+        vec3 N = normalize((u_NormalMatrix * vec4(a_VertexNormal, 0.0)).xyz);
+
+        // Vectors for lighting calculations
+        vec3 L = normalize(u_LightPosition - v_VertexWorldPosition);
+        vec3 V = vec3(0.0, 0.0, 1.0); // Глядач (за хінтом)
+        vec3 R = reflect(-L, N);
+
+        // Ambient
+        vec3 ambient = u_AmbientLightColor * u_ObjectColor;
+
+        // Diffuse
+        float diffIntensity = max(dot(N, L), 0.0);
+        vec3 diffuse = u_DiffuseLightColor * u_ObjectColor * diffIntensity;
+
+        // Specular
+        float specIntensity = pow(max(dot(R, V), 0.0), u_Shininess);
+        vec3 specular = u_SpecularLightColor * specIntensity;
+
+        // Final color
+        v_Color = ambient + diffuse + specular;
+    }
+`;
 
 // Fragment shader
 const fragmentShaderSource = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-   precision highp float;
-#else
-   precision mediump float;
-#endif
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+       precision highp float;
+    #else
+       precision mediump float;
+    #endif
 
-uniform vec4 color;
-void main() {
-    gl_FragColor = color;
-}`;
+    varying vec3 v_Color;
+
+    void main() {
+        // Set fragment color
+        gl_FragColor = vec4(v_Color, 1.0);
+    }
+`;
