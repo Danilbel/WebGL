@@ -33,6 +33,21 @@ function deg2rad(angle) {
     return angle * Math.PI / 180;
 }
 
+// Parametric equations
+// x = z^2 * sqrt(1 - z) * cos(u)
+// y = z^2 * sqrt(1 - z) * sin(u)
+// z = z
+const X = (z, u) => {
+    if (1 - z < 0) return 0; // Avoid NaN for z > 1
+    return Math.pow(z, 2) * Math.sqrt(1 - z) * Math.cos(u);
+};
+
+const Y = (z, u) => {
+    if (1 - z < 0) return 0; // Avoid NaN for z > 1
+    return Math.pow(z, 2) * Math.sqrt(1 - z) * Math.sin(u);
+};
+
+
 // Constructor
 function Model(name) {
     this.name = name;
