@@ -5,95 +5,6 @@ let surface;                    // A surface model
 let shProgram;                  // A shader program
 let spaceball;                  // A SimpleRotator object that lets the user rotate the view by mouse.
 
-// Parameters for Kiss surface
-const zStart = document.getElementById('zStart');
-const zStep = document.getElementById('zStep');
-const angleStep = document.getElementById('angleStep');
-
-let countHorizontalLines, countVerticalLines;
-
-[zStart, zStep, angleStep].forEach((el) =>
-    el.addEventListener('change', () => {
-        redrawSurface();
-    })
-);
-
-// Redraw the surface
-function redrawSurface() {
-    surface.BufferData(CreateSurfaceData());
-    draw();
-}
-
-//Reset parameters to default
-function resetParameters() {
-    zStart.value = -1;
-    zStep.value = 0.05;
-    angleStep.value = 10;
-    redrawSurface();
-}
-
-// Convert degrees to radians
-function deg2rad(angle) {
-    return angle * Math.PI / 180;
-}
-
-// Parametric equations
-// x = z^2 * sqrt(1 - z) * cos(u)
-// y = z^2 * sqrt(1 - z) * sin(u)
-// z = z
-const X = (z, u) => {
-    if (1 - z < 0) return 0; // Avoid NaN for z > 1
-    return Math.pow(z, 2) * Math.sqrt(1 - z) * Math.cos(u);
-};
-
-const Y = (z, u) => {
-    if (1 - z < 0) return 0; // Avoid NaN for z > 1
-    return Math.pow(z, 2) * Math.sqrt(1 - z) * Math.sin(u);
-};
-
-
-// Constructor
-function Model(name) {
-    this.name = name;
-    this.horizontalBuffer = gl.createBuffer();
-    this.verticalBuffer = gl.createBuffer();
-    this.horizontalVertices = [];
-    this.verticalVertices = [];
-
-    this.BufferData = function (surfaceData) {
-        // Storing horizontal lines
-        this.horizontalVertices = surfaceData.horizontal;
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.horizontalBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.horizontalVertices), gl.STREAM_DRAW);
-
-        // Storing vertical lines
-        this.verticalVertices = surfaceData.vertical;
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.verticalBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.verticalVertices), gl.STREAM_DRAW);
-    };
-
-    this.Draw = function () {
-        // Drawing horizontal lines
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.horizontalBuffer);
-        gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
-        gl.enableVertexAttribArray(shProgram.iAttribVertex);
-
-        for (let i = 0; i < countHorizontalLines; i++) {
-            let start = countVerticalLines * i;
-            gl.drawArrays(gl.LINE_STRIP, start, countVerticalLines);
-        }
-
-        // Drawing vertical lines
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.verticalBuffer);
-        gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
-        gl.enableVertexAttribArray(shProgram.iAttribVertex);
-
-        for (let i = 0; i < countVerticalLines; i++) {
-            let start = countHorizontalLines * i;
-            gl.drawArrays(gl.LINE_STRIP, start, countHorizontalLines);
-        }
-    };
-}
 
 // Constructor
 function ShaderProgram(name, program) {
@@ -146,41 +57,6 @@ function draw() {
     surface.Draw();
 }
 
-function CreateSurfaceData() {
-    let horizontalVertices = [];
-    let verticalVertices = [];
-
-    countHorizontalLines = 0;
-    countVerticalLines = 0;
-
-    let zStartValue = parseFloat(zStart.value);
-    let angleStepRad = deg2rad(parseFloat(angleStep.value));
-    let zStepValue = parseFloat(zStep.value);
-
-    for (let z = zStartValue; z <= 1; z = +(z + zStepValue).toFixed(4)) {
-        for (let u = 0; u <= 2 * Math.PI + 0.001; u += angleStepRad) {
-            let x = X(z, u);
-            let y = Y(z, u);
-            horizontalVertices.push(x, y, z);
-        }
-        countHorizontalLines++;
-    }
-
-    for (let u = 0; u <= 2 * Math.PI + 0.001; u += angleStepRad) {
-        for (let z = zStartValue; z <= 1; z = +(z + zStepValue).toFixed(4)) {
-
-            let x = X(z, u);
-            let y = Y(z, u);
-            verticalVertices.push(x, y, z);
-        }
-        countVerticalLines++;
-    }
-
-    return {
-        horizontal: horizontalVertices,
-        vertical: verticalVertices
-    };
-}
 
 
 /* Initialize the WebGL context. Called from init() */
@@ -194,8 +70,12 @@ function initGL() {
     shProgram.iModelViewProjectionMatrix = gl.getUniformLocation(prog, "ModelViewProjectionMatrix");
     shProgram.iColor                     = gl.getUniformLocation(prog, "color");
 
+    let data = {};
+
+    CreateSurfaceData(data)
+
     surface = new Model('Surface');
-    surface.BufferData(CreateSurfaceData());
+    surface.BufferData(data.verticesF32, data.indicesU16);
 
     gl.enable(gl.DEPTH_TEST);
 }

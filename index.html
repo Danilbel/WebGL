@@ -28,19 +28,12 @@
                     <input type="number" id="zStart" name="zStart" value="-1" step="0.1" min="-5" max="0" />
                 </div>
                 <div class="input-field">
-                    <label for="zStep">Z step (z < 1):</label>
-                    <input type="number" id="zStep" name="zStep" value="0.05" step="0.01" min="0.01" max="1" />
+                    <label for="uSlider">Z Granularity (U):</label>
+                    <input type="number" id="uSlider" name="uSlider" value="50" min="3" max="100" />
                 </div>
                 <div class="input-field">
-                    <label for="angleStep">Angle step in degrees:</label>
-                    <input
-                            type="number"
-                            id="angleStep"
-                            name="angleStep"
-                            value="10"
-                            step="1"
-                            min="1"
-                            max="360" />
+                    <label for="vSlider">Angle Granularity (V):</label>
+                    <input type="range" id="vSlider" name="vSlider" value="50" min="3" max="100" />
                 </div>
             </div>
             <div class="reset-button-area">
@@ -53,6 +46,7 @@
 <script src="./Utils/trackball-rotator.js"></script>
 <script src="./Utils/m4.js"></script>
 <script src="./shader.gpu"></script>
+<script src="./Model.js"></script>
 <script src="./main.js"></script>
 </body>
 </html>
