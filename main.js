@@ -53,27 +53,45 @@ const Y = (z, u) => {
 // Constructor
 function Model(name) {
     this.name = name;
-    this.iVertexBuffer = gl.createBuffer();
-    this.count = 0;
+    this.horizontalBuffer = gl.createBuffer();
+    this.verticalBuffer = gl.createBuffer();
+    this.horizontalVertices = [];
+    this.verticalVertices = [];
 
-    this.BufferData = function(vertices) {
+    this.BufferData = function (surfaceData) {
+        // Storing horizontal lines
+        this.horizontalVertices = surfaceData.horizontal;
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.horizontalBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.horizontalVertices), gl.STREAM_DRAW);
 
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STREAM_DRAW);
+        // Storing vertical lines
+        this.verticalVertices = surfaceData.vertical;
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.verticalBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.verticalVertices), gl.STREAM_DRAW);
+    };
 
-        this.count = vertices.length/3;
-    }
-
-    this.Draw = function() {
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
+    this.Draw = function () {
+        // Drawing horizontal lines
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.horizontalBuffer);
         gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
         gl.enableVertexAttribArray(shProgram.iAttribVertex);
 
-        gl.drawArrays(gl.LINE_STRIP, 0, this.count);
-    }
-}
+        for (let i = 0; i < countHorizontalLines; i++) {
+            let start = countVerticalLines * i;
+            gl.drawArrays(gl.LINE_STRIP, start, countVerticalLines);
+        }
 
+        // Drawing vertical lines
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.verticalBuffer);
+        gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(shProgram.iAttribVertex);
+
+        for (let i = 0; i < countVerticalLines; i++) {
+            let start = countHorizontalLines * i;
+            gl.drawArrays(gl.LINE_STRIP, start, countHorizontalLines);
+        }
+    };
+}
 
 // Constructor
 function ShaderProgram(name, program) {
