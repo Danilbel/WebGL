@@ -1,31 +1,55 @@
 <!DOCTYPE html>
-<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <link rel="stylesheet" href="./styles/style.css" />
+    <title>WebGL Surface Plot</title>
+</head>
+<body onload="init()">
+<div class="page-container">
+    <div class="info-header">
+        <h2>Kiss Surface Mouse Rotation</h2>
+        <p id="message">
+            Drag your mouse on the cube to rotate it.<br />
+            (On a touch screen, you can use your finger.)
+        </p>
+    </div>
 
+    <div class="main-layout">
+        <div id="canvas-holder">
+            <canvas width="700" height="700" id="webglcanvas" style="background-color: #1e1e1e;"></canvas>
+        </div>
 
-<title>PA#1</title>
-<style>
-    body {
-        background-color: #EEEEEE;
-    }
-</style>
+        <div class="control-panel">
+            <div class="settings-block">
+                <h3>Settings block</h3>
+                <div class="input-field">
+                    <label for="zStep">Z step (z < 1):</label>
+                    <input type="number" id="zStep" name="zStep" value="0.05" step="0.01" min="0.01" max="1" />
+                </div>
+                <div class="input-field">
+                    <label for="angleStep">Angle step in degrees:</label>
+                    <input
+                            type="number"
+                            id="angleStep"
+                            name="angleStep"
+                            value="10"
+                            step="1"
+                            min="1"
+                            max="360" />
+                </div>
+            </div>
+            <div class="reset-button-area">
+                <button onclick="resetParameters()">Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script src="./Utils/trackball-rotator.js"></script>
 <script src="./Utils/m4.js"></script>
 <script src="./shader.gpu"></script>
 <script src="./main.js"></script>
+</body>
+</html>
 
-</head>
-<body onload="init()">
-
-<h2>A Cube with "Trackball" Mouse Rotation</h2>
-
-<p id="message">Drag your mouse on the cube to rotate it.<br>
-(On a touch screen, you can use your finger.)</p>
-
-
-<div id="canvas-holder">
-   <canvas width="600" height="600" id="webglcanvas" style="background-color:red"></canvas>
-</div>
-
-
-</body></html>
