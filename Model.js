@@ -217,3 +217,52 @@ function CreateSurfaceData(data) {
         data.indicesU16[i * 3 + 2] = triangles[i].v2;
     }
 }
+
+function CreateSphere(model, radius) {
+    let vertices = [];
+    let texCoords = []; // stub
+    let normals = [];   // stub
+    let tangents = [];  // stub
+    let indices = [];
+
+    let latBands = 16;
+    let longBands = 16;
+
+    for (let lat = 0; lat <= latBands; lat++) {
+        let theta = lat * Math.PI / latBands;
+        let sinTheta = Math.sin(theta);
+        let cosTheta = Math.cos(theta);
+
+        for (let long = 0; long <= longBands; long++) {
+            let phi = long * 2 * Math.PI / longBands;
+            let sinPhi = Math.sin(phi);
+            let cosPhi = Math.cos(phi);
+
+            let x = cosPhi * sinTheta;
+            let y = cosTheta;
+            let z = sinPhi * sinTheta;
+
+            vertices.push(radius * x, radius * y, radius * z);
+            normals.push(x, y, z);
+            tangents.push(0, 0, 0);
+            texCoords.push(0, 0);
+        }
+    }
+
+    for (let lat = 0; lat < latBands; lat++) {
+        for (let long = 0; long < longBands; long++) {
+            let first = (lat * (longBands + 1)) + long;
+            let second = first + longBands + 1;
+            indices.push(first, second, first + 1);
+            indices.push(second, second + 1, first + 1);
+        }
+    }
+
+    model.BufferData(
+        new Float32Array(vertices),
+        new Uint16Array(indices),
+        new Float32Array(texCoords),
+        new Float32Array(normals),
+        new Float32Array(tangents)
+    );
+}
