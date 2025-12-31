@@ -4,9 +4,14 @@ let gl; // The webgl context.
 let surface; // A surface model
 let shProgram; // A shader program
 let spaceball; // A SimpleRotator object that lets the user rotate the view by mouse.
+let marker;
 
 // Links to the inputs
-let zStart_input, u_slider, v_slider;
+let zStart_input, u_slider, v_slider, rot_slider, rot_val;
+
+// Texture transformation parameters
+let textureCenter = [0.5, 0.5];
+let textureAngle = 0.0;
 
 // Constructor
 function ShaderProgram(name, program) {
@@ -31,6 +36,10 @@ function ShaderProgram(name, program) {
     this.iDiffuseLightColor = -1;
     this.iSpecularLightColor = -1;
 
+    // New uniform locations
+    this.iTexRotation = -1;
+    this.iTexCenter = -1;
+
     this.Use = function () {
         gl.useProgram(this.prog);
     };
@@ -47,6 +56,12 @@ function resetParameters() {
     zStart_input.value = -1.0;
     u_slider.value = 50;
     v_slider.value = 50;
+
+    rot_slider.value = 0;
+    document.getElementById('texRotationValue').innerText = "0";
+    textureAngle = 0.0;
+    textureCenter = [0.5, 0.5];
+
     redraw();
 }
 
@@ -91,7 +106,51 @@ function draw() {
     gl.uniform1i(shProgram.iTMU1, 1);
     gl.uniform1i(shProgram.iTMU2, 2);
 
+    // Set new texture transformation uniforms
+    gl.uniform1f(shProgram.iTexRotation, textureAngle * Math.PI / 180.0);
+    gl.uniform2fv(shProgram.iTexCenter, textureCenter);
+
     surface.Draw();
+
+    // Draw marker
+    let zStart = parseFloat(zStart_input.value);
+    let zEnd = 1.0;
+
+    let u_c = textureCenter[0];
+    let v_c = textureCenter[1];
+
+    // Find Z
+    let z_point = zStart + u_c * (zEnd - zStart);
+
+    // Find radius of Kiss Surface: r = z^2 * sqrt(1 - z)
+    // const R_kiss = (z) => z * z * Math.sqrt(1.0 - z);
+    // Limit Z <= 1.0
+    let r_point = 0;
+    if (z_point < 1.0) {
+        r_point = z_point * z_point * Math.sqrt(1.0 - z_point);
+    }
+
+    //Find angle
+    let angle_point = v_c * 2 * Math.PI;
+
+    // Find X, Y
+    let x_point = r_point * Math.cos(angle_point);
+    let y_point = r_point * Math.sin(angle_point);
+
+    // Move marker
+    let translateMarker = m4.translation(x_point, y_point, z_point);
+    let markerMatrix = m4.multiply(matAccum1, translateMarker);
+    let markerMVP = m4.multiply(projection, markerMatrix);
+
+    gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, markerMatrix);
+    gl.uniformMatrix4fv(shProgram.iModelViewProjectionMatrix, false, markerMVP);
+
+    // Make marker Green
+    gl.uniform3f(shProgram.iAmbientLightColor, 0.0, 1.0, 0.0);
+    gl.uniform3f(shProgram.iDiffuseLightColor, 0.0, 0.0, 0.0);
+    gl.uniform3f(shProgram.iSpecularLightColor, 0.0, 0.0, 0.0);
+
+    marker.Draw();
 }
 
 /* Initialize the WebGL context. Called from init() */
@@ -120,11 +179,22 @@ function initGL() {
     shProgram.iTMU1 = gl.getUniformLocation(prog, 'iTMU1');
     shProgram.iTMU2 = gl.getUniformLocation(prog, 'iTMU2');
 
+    // New uniform locations
+    shProgram.iTexRotation = gl.getUniformLocation(prog, 'u_TexRotation');
+    shProgram.iTexCenter = gl.getUniformLocation(prog, 'u_TexCenter');
+
     surface = new Model('Surface');
 
     surface.idTextureDiffuse = LoadTexture('./textures/diffuse.png');
     surface.idTextureSpecular = LoadTexture('./textures/specular.png');
     surface.idTextureNormal = LoadTexture('./textures/normal.png');
+
+    // Create marker
+    marker = new Model('Marker');
+    CreateSphere(marker, 0.03);
+    marker.idTextureDiffuse = surface.idTextureDiffuse;
+    marker.idTextureSpecular = surface.idTextureSpecular;
+    marker.idTextureNormal = surface.idTextureNormal;
 
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0.2, 0.2, 0.2, 1);
@@ -169,6 +239,10 @@ function init() {
     u_slider = document.getElementById('uSlider');
     v_slider = document.getElementById('vSlider');
 
+    // Texture rotation controls
+    rot_slider = document.getElementById('texRotation');
+    rot_val = document.getElementById('texRotationValue');
+
     let canvas;
     try {
         canvas = document.getElementById('webglcanvas');
@@ -190,8 +264,37 @@ function init() {
 
     spaceball = new TrackballRotator(canvas, draw, 0);
 
-    [zStart_input, u_slider, v_slider].forEach((el) => {
-        el.addEventListener('input', redraw);
+    [zStart_input, u_slider, v_slider, rot_slider].forEach((el) => {
+        el.addEventListener('input', () => {
+            if (el === rot_slider) {
+                textureAngle = parseFloat(el.value);
+                rot_val.innerText = textureAngle;
+            }
+            redraw();
+        });
+    });
+
+    window.addEventListener('keydown', (e) => {
+        const step = 0.02;
+        switch (e.code) {
+            case 'KeyA':
+                textureCenter[1] += step;
+                break;
+            case 'KeyD':
+                textureCenter[1] -= step;
+                break;
+            case 'KeyW':
+                textureCenter[0] -= step;
+                break;
+            case 'KeyS':
+                textureCenter[0] += step;
+                break;
+        }
+
+        textureCenter[0] = Math.max(0.0, Math.min(1.0, textureCenter[0]));
+        textureCenter[1] = Math.max(0.0, Math.min(1.0, textureCenter[1]));
+
+        draw();
     });
 
     redraw();
