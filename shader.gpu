@@ -11,6 +11,10 @@ const vertexShaderSource = `
 
     uniform vec3 u_LightPosition; // In view space
 
+    // New uniforms for texture rotation
+    uniform float u_TexRotation;
+    uniform vec2 u_TexCenter;
+
     varying vec2 vTexCoord;
     varying vec3 vLightPos;
     varying vec3 vViewPos;
@@ -21,7 +25,21 @@ const vertexShaderSource = `
     varying vec3 vN;
 
     void main() {
-        vTexCoord = a_TexCoord;
+        // Rotate texture coordinates around center
+        vec2 centered = a_TexCoord - u_TexCenter;
+
+        // Calc sin and cos for angle
+        float c = cos(u_TexRotation);
+        float s = sin(u_TexRotation);
+
+        // Apply rotation
+        vec2 rotated = vec2(
+            centered.x * c - centered.y * s,
+            centered.x * s + centered.y * c
+        );
+
+        // Translate back to original center
+        vTexCoord = rotated + u_TexCenter;
 
         // Calculate vertex position in view space
         vec3 vertexViewPos = (ModelViewMatrix * vec4(a_VertexPosition, 1.0)).xyz;
